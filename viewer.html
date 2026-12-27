@@ -30,9 +30,9 @@ figure{margin:0;background:var(--card);border-radius:8px;overflow:hidden;cursor:
 figure img{display:block;width:100%;height:180px;object-fit:cover}
 figcaption{padding:8px 10px;font-size:12px;color:var(--ink2)}
 #panoWrap{display:flex;gap:16px;width:100%;height:100%;min-height:0}
-#panoList{width:220px;flex:none;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px}
-#panoList button{display:block;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);margin-bottom:6px;border-radius:6px;padding:9px 10px;font-size:13px}
-#panoList button.on{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:600}
+#panoList{width:220px;flex:none;overflow-y:auto;background:#fff!important;border:1px solid #dfe6ed;border-radius:10px;padding:8px;forced-color-adjust:none}
+#panoList button{display:block;width:100%;text-align:left;appearance:none;-webkit-appearance:none;background:#fff!important;color:#12212e!important;border:1px solid #dfe6ed;margin-bottom:6px;border-radius:6px;padding:9px 10px;font-size:13px;forced-color-adjust:none}
+#panoList button.on{background:#0b6e77!important;color:#fff!important;border-color:#0b6e77!important;font-weight:700}
 #stage{flex:1;min-width:320px;height:100%;background:#0c1620;border-radius:10px;overflow:hidden;position:relative}
 #krpanoBox{width:100%;height:100%}
 #panoTip{position:absolute;left:14px;top:14px;color:#fff;background:rgba(0,0,0,.45);padding:6px 10px;border-radius:6px;font-size:12px;pointer-events:none;z-index:5}
@@ -128,7 +128,7 @@ function showAbout(){
   box.className='modal';
   box.innerHTML='<div class="dlg">'+
     '<h2 style="margin:0 0 6px;font-size:18px;color:#0b6e77">服务报告本地查看器</h2>'+
-    '<div style="color:#6b7c8a;font-size:12px;margin-bottom:14px">v1.2 · 离线数据，不依赖小程序</div>'+
+    '<div style="color:#6b7c8a;font-size:12px;margin-bottom:14px">v1.3 · 离线数据，不依赖小程序</div>'+
     '<p>把本地已有的服务报告原始数据导入浏览器，离线查看工单信息、现场照片与 360° 全景。所有数据只在本机读取，不上传、不采集。</p>'+
     '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:16px 0">'+
     '<button id="btnUpd">检查更新</button>'+
@@ -153,7 +153,7 @@ function checkUpdate(){
   fetch('https://www.z7ui.cn/apps-archive/version.json').then(r=>r.json()).then(d=>{
     const a=d.apps&&d.apps['reportviewer-desktop'];
     if(!a){alert('检查更新失败');return}
-    if((a.versionCode||0)<=2){alert('已是最新');return}
+    if((a.versionCode||0)<=3){alert('已是最新');return}
     if(confirm('有新版本 '+a.version+'：\n'+(a.notes||'')+'\n\n是否打开下载页？')){
       openUrl(a.apk ? 'https://www.z7ui.cn/d/'+a.apk.replace(/\.apk$/,'') : 'https://github.com/z7ui/report-viewer/releases');
     }
