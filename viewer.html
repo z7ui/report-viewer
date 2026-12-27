@@ -128,7 +128,7 @@ function showAbout(){
   box.className='modal';
   box.innerHTML='<div class="dlg">'+
     '<h2 style="margin:0 0 6px;font-size:18px;color:#0b6e77">服务报告本地查看器</h2>'+
-    '<div style="color:#6b7c8a;font-size:12px;margin-bottom:14px">v1.3 · 离线数据，不依赖小程序</div>'+
+    '<div style="color:#6b7c8a;font-size:12px;margin-bottom:14px">v1.4 · 离线数据，不依赖小程序</div>'+
     '<p>把本地已有的服务报告原始数据导入浏览器，离线查看工单信息、现场照片与 360° 全景。所有数据只在本机读取，不上传、不采集。</p>'+
     '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:16px 0">'+
     '<button id="btnUpd">检查更新</button>'+
@@ -153,7 +153,7 @@ function checkUpdate(){
   fetch('https://www.z7ui.cn/apps-archive/version.json').then(r=>r.json()).then(d=>{
     const a=d.apps&&d.apps['reportviewer-desktop'];
     if(!a){alert('检查更新失败');return}
-    if((a.versionCode||0)<=3){alert('已是最新');return}
+    if((a.versionCode||0)<=4){alert('已是最新');return}
     if(confirm('有新版本 '+a.version+'：\n'+(a.notes||'')+'\n\n是否打开下载页？')){
       openUrl(a.apk ? 'https://www.z7ui.cn/d/'+a.apk.replace(/\.apk$/,'') : 'https://github.com/z7ui/report-viewer/releases');
     }
