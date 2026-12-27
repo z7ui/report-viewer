@@ -128,7 +128,7 @@ function showAbout(){
   box.className='modal';
   box.innerHTML='<div class="dlg">'+
     '<h2 style="margin:0 0 6px;font-size:18px;color:#0b6e77">服务报告本地查看器</h2>'+
-    '<div style="color:#6b7c8a;font-size:12px;margin-bottom:14px">v1.4 · 离线数据，不依赖小程序</div>'+
+    '<div style="color:#6b7c8a;font-size:12px;margin-bottom:14px">v1.5 · 离线数据，不依赖小程序</div>'+
     '<p>把本地已有的服务报告原始数据导入浏览器，离线查看工单信息、现场照片与 360° 全景。所有数据只在本机读取，不上传、不采集。</p>'+
     '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:16px 0">'+
     '<button id="btnUpd">检查更新</button>'+
@@ -136,6 +136,7 @@ function showAbout(){
     '<button id="btnMob">手机版 App</button>'+
     '<button id="btnBlog">博客说明</button>'+
     '<button id="btnMore">更多应用</button>'+
+    '<button id="btnClear">清除已导入数据</button>'+
     '</div>'+
     '<div style="font-size:12px;color:#6b7c8a">源码：github.com/z7ui/report-viewer<br>手机版：github.com/z7ui/report-viewer-android</div>'+
     '<div style="text-align:right;margin-top:16px"><button id="aboutClose">关闭</button></div>'+
@@ -148,43 +149,132 @@ function showAbout(){
   box.querySelector('#btnMob').onclick=()=>openUrl('https://github.com/z7ui/report-viewer-android');
   box.querySelector('#btnBlog').onclick=()=>openUrl('https://www.z7ui.cn/report-viewer/');
   box.querySelector('#btnMore').onclick=()=>openUrl('https://www.z7ui.cn/apps/');
+  box.querySelector('#btnClear').onclick=async()=>{
+    if(!confirm('清除浏览器里保存的导入数据，改用同目录 report/？'))return;
+    await clearDB();await clearSW();location.reload();
+  };
 }
 function checkUpdate(){
   fetch('https://www.z7ui.cn/apps-archive/version.json').then(r=>r.json()).then(d=>{
     const a=d.apps&&d.apps['reportviewer-desktop'];
     if(!a){alert('检查更新失败');return}
-    if((a.versionCode||0)<=4){alert('已是最新');return}
+    if((a.versionCode||0)<=5){alert('已是最新');return}
     if(confirm('有新版本 '+a.version+'：\n'+(a.notes||'')+'\n\n是否打开下载页？')){
       openUrl(a.apk ? 'https://www.z7ui.cn/d/'+a.apk.replace(/\.apk$/,'') : 'https://github.com/z7ui/report-viewer/releases');
     }
   }).catch(()=>alert('检查更新失败'));
 }
+let SWREADY=null;
+function initSW(){
+  if(!('serviceWorker' in navigator)) return Promise.resolve(null);
+  if(SWREADY) return SWREADY;
+  SWREADY=(async()=>{
+    try{
+      await navigator.serviceWorker.register('sw.js');
+      const reg=await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise((_,rej)=>setTimeout(()=>rej(new Error('sw timeout')),2500))
+      ]);
+      if(reg.active&&!navigator.serviceWorker.controller){
+        await Promise.race([
+          new Promise(res=>navigator.serviceWorker.addEventListener('controllerchange',res,{once:true})),
+          new Promise(res=>setTimeout(res,1000))
+        ]);
+      }
+      return navigator.serviceWorker.controller||reg.active||null;
+    }catch(e){return null}
+  })();
+  return SWREADY;
+}
+function pushSW(entries){
+  return initSW().then(sw=>{if(sw)sw.postMessage({type:'set',files:entries});return sw});
+}
+function clearSW(){
+  return initSW().then(sw=>{if(sw)sw.postMessage({type:'clear'})});
+}
+function openDB(){
+  return new Promise((res,rej)=>{
+    const q=indexedDB.open('vasen_viewer',1);
+    q.onupgradeneeded=()=>q.result.createObjectStore('files');
+    q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);
+  });
+}
+async function saveDB(entries){
+  try{
+    const db=await openDB();
+    await new Promise((res,rej)=>{
+      const tx=db.transaction('files','readwrite'),st=tx.objectStore('files');
+      st.clear();
+      for(const [k,v] of entries) st.put({blob:v.blob||v,type:v.type||'',name:v.name||''},k);
+      tx.oncomplete=res;tx.onerror=()=>rej(tx.error);
+    });
+    db.close();
+  }catch(e){console.warn('缓存写入失败',e)}
+}
+async function loadDB(){
+  try{
+    const db=await openDB();
+    const rows=await new Promise((res,rej)=>{
+      const q=db.transaction('files').objectStore('files').getAll();
+      q.onsuccess=()=>res(q.result||[]);q.onerror=()=>rej(q.error);
+    });
+    db.close();
+    return rows.length?rows.map(r=>[r.key||r.rel||r.name,{blob:r.blob,type:r.type,name:r.name}]):null;
+  }catch(e){return null}
+}
+async function clearDB(){
+  try{const db=await openDB();await new Promise(res=>{const tx=db.transaction('files','readwrite');tx.objectStore('files').clear();tx.oncomplete=res});db.close()}catch(e){}
+}
+const encPath=p=>p.split('/').map(encodeURIComponent).join('/');
+function applyImported(entries,notify,skipShow){
+  const get=n=>{
+    const e=entries.get('report/'+n);
+    return e?e.blob||e:null;
+  };
+  const read=async n=>{const b=get(n);return b?JSON.parse(await b.text()):null};
+  return (async()=>{
+    const t=await read('ticket.json'),c=await read('pressure_component.json'),a=await read('album_info.json'),s=await read('satisfaction.json');
+    if(!t||!a) return false;
+    DATA={ticket:t,comp:c||DATA.comp,album:a,satis:s||DATA.satis};
+    const img=k=>encPath(k);
+    PHOTOS=[...entries.keys()].filter(k=>k.startsWith('report/photos/')&&/\.(jpg|jpeg|png|webp)$/i.test(k)).sort().map(img);
+    EXTRA=[...entries.keys()].filter(k=>k.startsWith('report/extra/')&&/\.(jpg|jpeg|png|webp)$/i.test(k)).sort().map(img);
+    const dirs=[...new Set([...entries.keys()]
+      .filter(k=>k.startsWith('report/panorama/')&&/pano_f\.jpg$/i.test(k))
+      .map(k=>k.split('/')[2]))].sort();
+    PANOS=dirs.map((d,i)=>{
+      const num=String(i+1).padStart(2,'0');
+      const xml='<krpano><view hlookat="0" vlookat="0" fov="90" fovmin="40" fovmax="110"/><image>'+
+        '<cube url="../report/panorama/'+encodeURIComponent(d)+'/pano_%s.jpg"/>'+
+        '</image></krpano>';
+      entries.set('xml/'+num+'.xml',{blob:new Blob([xml],{type:'text/xml'}),type:'text/xml'});
+      const list=DATA.album.webAlbumInfo.webAlbumPictureInfoList||[];
+      const title=list[i]?(list[i].sortIndex+'. '+list[i].picTitle):(num+'. '+d);
+      return {title,xml:'xml/'+num+'.xml'};
+    });
+    $('#panoList').innerHTML=PANOS.map((p,i)=>'<button class="'+(i===0?'on':'')+'" data-i="'+i+'">'+esc(p.title)+'</button>').join('');
+    renderInfo();renderPhotos();curPano=0;bindPanoList();
+    if(!skipShow&&$('#pano').style.display!=='none')showPano(0);
+    if(notify) alert('导入完成：'+PANOS.length+' 个全景断点，'+PHOTOS.length+' 张现场照（刷新后仍保留）');
+    return true;
+  })();
+}
 $('#importDir').onchange=async e=>{
-  const files=[...e.target.files],by={}; files.forEach(f=>by[f.name]=f);
-  const read=async n=>by[n]?JSON.parse(await by[n].text()):null;
-  const t=await read('ticket.json'),c=await read('pressure_component.json'),a=await read('album_info.json'),s=await read('satisfaction.json');
-  if(!t||!a){alert('未找到 ticket.json 或 album_info.json');return}
-  DATA={ticket:t,comp:c||DATA.comp,album:a,satis:s||DATA.satis};
-  const url=f=>URL.createObjectURL(f);
-  PHOTOS=files.filter(f=>f.webkitRelativePath.startsWith('report/photos/')).sort((x,y)=>x.name.localeCompare(y.name)).map(url);
-  EXTRA=files.filter(f=>f.webkitRelativePath.startsWith('report/extra/')).sort((x,y)=>x.name.localeCompare(y.name)).map(url);
-  const pm={};
-  files.filter(f=>f.webkitRelativePath.includes('/panorama/')).forEach(f=>{
-    const part=f.webkitRelativePath.split('/panorama/')[1], [dir,file]=part.split('/');
-    pm[dir+'|'+file.replace('.jpg','')]=url(f);
-  });
-  const dirs=[...new Set(Object.keys(pm).map(k=>k.split('|')[0]))].sort();
-  PANOS=dirs.map(d=>{
-    const F=k=>pm[d+'|pano_'+k];
-    const xml='<krpano><view hlookat="0" vlookat="0" fov="90"/><image>'+
-      [['f','front'],['b','back'],['l','left'],['r','right'],['u','up'],['d','down']]
-        .map(([k,tag])=>'<'+tag+' url="'+F(k)+'"/>').join('')+'</image></krpano>';
-    return {title:d,xml:URL.createObjectURL(new Blob([xml],{type:'text/xml'}))};
-  });
-  $('#panoList').innerHTML=PANOS.map((p,i)=>'<button class="'+(i===0?'on':'')+'" data-i="'+i+'">'+esc(p.title)+'</button>').join('');
-  renderInfo();renderPhotos();curPano=0;bindPanoList();
-  if($('#pano').style.display!=='none')showPano(0);
-  alert('导入完成：'+PANOS.length+' 个全景断点，'+PHOTOS.length+' 张现场照');
+  const entries=new Map();
+  for(const f of e.target.files){
+    const parts=(f.webkitRelativePath||f.name).split('/');
+    if(parts.length<2) continue;
+    const rel=parts.slice(1).join('/');
+    entries.set(rel,{blob:f,type:f.type,name:f.name});
+  }
+  const ok=await applyImported(entries,false,true);
+  if(!ok){alert('未找到 report/ticket.json 或 report/album_info.json');return}
+  const sw=await pushSW([...entries]);
+  await saveDB(entries);
+  if(!sw) alert('提示：当前环境不支持本地缓存，全景可能无法加载');
+  if($('#pano').style.display!=='none') showPano(0);
+  alert('导入完成：'+PANOS.length+' 个全景断点，'+PHOTOS.length+' 张现场照（刷新后仍保留）');
+  e.target.value='';
 };
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));
@@ -211,6 +301,14 @@ async function dirList(path){
   }catch(e){return []}
 }
 async function boot(){
+  await initSW();
+  const cached=await loadDB();
+  if(cached){
+    const entries=new Map(cached);
+    if(await pushSW(cached)){
+      if(await applyImported(entries,false)) return;
+    }
+  }
   const [t,c,a,s]=await Promise.all([
     tryFetchJson('ticket.json'),tryFetchJson('pressure_component.json'),
     tryFetchJson('album_info.json'),tryFetchJson('satisfaction.json')]);
