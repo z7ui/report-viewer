@@ -24,13 +24,14 @@ th{width:170px;color:var(--ink2);background:#fafcfd;font-weight:600}
 figure{margin:0;background:var(--card);border-radius:8px;overflow:hidden;cursor:zoom-in}
 figure img{display:block;width:100%;height:180px;object-fit:cover}
 figcaption{padding:8px 10px;font-size:12px;color:var(--ink2)}
-#panoWrap{display:flex;gap:16px;flex-wrap:wrap}
-#panoList{width:200px;flex:none;max-height:600px;overflow:auto}
-#panoList button{display:block;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);margin-bottom:6px;border-radius:6px}
-#panoList button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
-#stage{flex:1;min-width:320px;height:600px;background:#0c1620;border-radius:10px;overflow:hidden;position:relative}
+#panoWrap{position:relative;width:100%;height:min(72vh,640px)}
+#stage{width:100%;height:100%;background:#0c1620;border-radius:10px;overflow:hidden;position:relative}
 #krpanoBox{width:100%;height:100%}
-#panoTip{position:absolute;left:14px;bottom:14px;color:#fff;background:rgba(0,0,0,.55);padding:8px 12px;border-radius:6px;font-size:13px;pointer-events:none;z-index:5}
+#panoList{position:absolute;left:12px;right:12px;bottom:12px;z-index:6;display:flex;gap:6px;overflow-x:auto;padding:6px;background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.16);border-radius:10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#panoList::-webkit-scrollbar{display:none}
+#panoList button{flex:none;white-space:nowrap;text-align:center;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.2);margin:0;padding:7px 12px;border-radius:16px;font-size:12px;backdrop-filter:blur(4px)}
+#panoList button.on{background:rgba(11,110,119,.92);border-color:#fff;color:#fff;font-weight:600}
+#panoTip{position:absolute;left:14px;top:14px;color:#fff;background:rgba(0,0,0,.45);padding:6px 10px;border-radius:6px;font-size:12px;pointer-events:none;z-index:5}
 pre{background:#0f1b26;color:#dbe7f0;padding:14px;border-radius:8px;overflow:auto;max-height:460px;font-size:12px;white-space:pre-wrap;word-break:break-all}
 #lightbox{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:99;flex-direction:column}
 #lightbox.on{display:flex}#lightbox img{max-width:94vw;max-height:86vh;object-fit:contain}
@@ -45,7 +46,7 @@ pre{background:#0f1b26;color:#dbe7f0;padding:14px;border-radius:8px;overflow:aut
 <div class="card"><h2>服务记录</h2><table id="recTable"></table></div></section>
 <section id="photos"><div class="card"><h2>现场照片（打压测试）</h2><div class="grid" id="pGrid"></div></div>
 <div class="card"><h2>额外原图（服务单 / 质保承诺）</h2><div class="grid" id="eGrid"></div></div></section>
-<section id="pano"><div id="panoWrap"><div id="panoList"></div><div id="stage"><div id="krpanoBox"></div><div id="panoTip">拖动旋转 · 滚轮缩放</div></div></div></section>
+<section id="pano"><div id="panoWrap"><div id="stage"><div id="krpanoBox"></div><div id="panoTip">拖动旋转 · 滚轮缩放</div><div id="panoList"></div></div></div></section>
 <section id="raw"><div class="card"><h2>原始 JSON</h2>
 <button onclick="dl('ticket.json')">ticket.json</button>
 <button onclick="dl('pressure_component.json')">pressure_component.json</button>
@@ -90,7 +91,7 @@ function renderPhotos(){
 }
 function buildPanoList(){
   const a=DATA.album.webAlbumInfo;
-  PANOS=a.webAlbumPictureInfoList.map(p=>({title:p.sortIndex+'. '+p.picTitle+' ('+p.id+')',xml:'xml/'+String(p.sortIndex).padStart(2,'0')+'.xml'}));
+  PANOS=a.webAlbumPictureInfoList.map(p=>({title:p.sortIndex+'. '+p.picTitle,xml:'xml/'+String(p.sortIndex).padStart(2,'0')+'.xml'}));
   $('#panoList').innerHTML=PANOS.map((p,i)=>'<button class="'+(i===0?'on':'')+'" data-i="'+i+'">'+esc(p.title)+'</button>').join('');
   $('#panoList').querySelectorAll('button').forEach(b=>b.onclick=()=>{
     $('#panoList').querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');showPano(+b.dataset.i)});
