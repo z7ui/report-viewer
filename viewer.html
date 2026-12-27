@@ -155,7 +155,7 @@ function checkUpdate(){
     if(!a){alert('检查更新失败');return}
     if((a.versionCode||0)<=1){alert('已是最新');return}
     if(confirm('有新版本 '+a.version+'：\n'+(a.notes||'')+'\n\n是否打开下载页？')){
-      openUrl('https://www.z7ui.cn/d/'+(a.apk||'').replace(/\.apk$/,''));
+      openUrl(a.apk ? 'https://www.z7ui.cn/d/'+a.apk.replace(/\.apk$/,'') : 'https://github.com/z7ui/report-viewer/releases');
     }
   }).catch(()=>alert('检查更新失败'));
 }
