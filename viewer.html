@@ -5,16 +5,21 @@
 <style>
 :root{--ink:#12212e;--ink2:#4a5a66;--line:#e0e7ee;--bg:#f4f7fa;--card:#fff;--blue:#0b6e77}
 *{box-sizing:border-box}
-body{margin:0;font-family:system-ui,-apple-system,"Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink)}
-header{background:var(--blue);color:#fff;padding:16px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+html,body{height:100%;overflow:hidden}
+body{margin:0;display:flex;flex-direction:column;font-family:system-ui,-apple-system,"Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink)}
+header{flex:none;background:var(--blue);color:#fff;padding:14px 24px;display:flex;align-items:center;gap:16px}
 header h1{font-size:18px;margin:0}header .sub{opacity:.85;font-size:13px}header .sp{flex:1}
 button,label.btn{background:#fff;color:var(--blue);border:0;border-radius:6px;padding:8px 14px;font-size:13px;cursor:pointer;font-weight:600}
 label.btn:hover{background:#e6f4f5}
-nav{display:flex;gap:4px;background:var(--card);border-bottom:1px solid var(--line);padding:0 24px}
-nav button{background:transparent;color:var(--ink2);border-radius:0;border-bottom:3px solid transparent;padding:12px 18px}
+header button.hdr{background:rgba(255,255,255,.18);color:#fff;padding:7px 12px}
+header button.hdr:hover{background:rgba(255,255,255,.3)}
+nav{flex:none;display:flex;gap:2px;background:var(--card);border-bottom:1px solid var(--line);padding:0 12px;justify-content:space-between}
+nav button{background:transparent;color:var(--ink2);border-radius:0;border-bottom:3px solid transparent;padding:11px 8px;font-size:13px;white-space:nowrap}
 nav button.on{color:var(--blue);border-bottom-color:var(--blue)}
-main{max-width:1200px;margin:20px auto;padding:0 20px}
-section{display:none}section.on{display:block}
+main{flex:1;min-height:0;width:100%;max-width:1600px;margin:0 auto;padding:14px 20px;display:flex;flex-direction:column;overflow:hidden}
+section{display:none;min-height:0}
+section.on{display:flex;flex-direction:column;flex:1}
+#info,#photos,#raw{overflow-y:auto}
 .card{background:var(--card);border-radius:10px;padding:18px;margin-bottom:16px}
 h2{font-size:16px;margin:0 0 12px}
 table{width:100%;border-collapse:collapse}
@@ -24,20 +29,23 @@ th{width:170px;color:var(--ink2);background:#fafcfd;font-weight:600}
 figure{margin:0;background:var(--card);border-radius:8px;overflow:hidden;cursor:zoom-in}
 figure img{display:block;width:100%;height:180px;object-fit:cover}
 figcaption{padding:8px 10px;font-size:12px;color:var(--ink2)}
-#panoWrap{position:relative;width:100%;height:min(72vh,640px)}
-#stage{width:100%;height:100%;background:#0c1620;border-radius:10px;overflow:hidden;position:relative}
+#panoWrap{display:flex;gap:16px;width:100%;height:100%;min-height:0}
+#panoList{width:220px;flex:none;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px}
+#panoList button{display:block;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);margin-bottom:6px;border-radius:6px;padding:9px 10px;font-size:13px}
+#panoList button.on{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:600}
+#stage{flex:1;min-width:320px;height:100%;background:#0c1620;border-radius:10px;overflow:hidden;position:relative}
 #krpanoBox{width:100%;height:100%}
-#panoList{position:absolute;left:12px;right:12px;bottom:12px;z-index:6;display:flex;gap:6px;overflow-x:auto;padding:6px;background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.16);border-radius:10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-#panoList::-webkit-scrollbar{display:none}
-#panoList button{flex:none;white-space:nowrap;text-align:center;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.2);margin:0;padding:7px 12px;border-radius:16px;font-size:12px;backdrop-filter:blur(4px)}
-#panoList button.on{background:rgba(11,110,119,.92);border-color:#fff;color:#fff;font-weight:600}
 #panoTip{position:absolute;left:14px;top:14px;color:#fff;background:rgba(0,0,0,.45);padding:6px 10px;border-radius:6px;font-size:12px;pointer-events:none;z-index:5}
 pre{background:#0f1b26;color:#dbe7f0;padding:14px;border-radius:8px;overflow:auto;max-height:460px;font-size:12px;white-space:pre-wrap;word-break:break-all}
 #lightbox{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:99;flex-direction:column}
 #lightbox.on{display:flex}#lightbox img{max-width:94vw;max-height:86vh;object-fit:contain}
 #lightbox .cap{color:#fff;padding:10px;font-size:13px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100;display:flex;align-items:center;justify-content:center}
+.modal .dlg{background:#fff;border-radius:12px;padding:24px;max-width:460px;width:90%;box-shadow:0 8px 32px rgba(0,0,0,.3);font-size:14px;line-height:1.7;color:var(--ink)}
+.modal .dlg button{background:#e6f4f5;color:var(--blue);border:0;border-radius:6px;padding:8px 12px;cursor:pointer;font-size:13px}
 </style></head><body>
 <header><h1>服务报告本地查看器</h1><span class="sub">离线数据，不依赖小程序</span><span class="sp"></span>
+<button class="hdr" onclick="showAbout()">关于</button>
 <label class="btn">导入原始数据文件夹<input type="file" id="importDir" webkitdirectory multiple hidden></label>
 </header>
 <nav><button class="on" data-t="info">服务信息</button><button data-t="photos">现场照片</button><button data-t="pano">360° 全景</button><button data-t="raw">原始数据</button></nav>
@@ -46,7 +54,7 @@ pre{background:#0f1b26;color:#dbe7f0;padding:14px;border-radius:8px;overflow:aut
 <div class="card"><h2>服务记录</h2><table id="recTable"></table></div></section>
 <section id="photos"><div class="card"><h2>现场照片（打压测试）</h2><div class="grid" id="pGrid"></div></div>
 <div class="card"><h2>额外原图（服务单 / 质保承诺）</h2><div class="grid" id="eGrid"></div></div></section>
-<section id="pano"><div id="panoWrap"><div id="stage"><div id="krpanoBox"></div><div id="panoTip">拖动旋转 · 滚轮缩放</div><div id="panoList"></div></div></div></section>
+<section id="pano"><div id="panoWrap"><div id="panoList"></div><div id="stage"><div id="krpanoBox"></div><div id="panoTip">拖动旋转 · 滚轮缩放</div></div></div></section>
 <section id="raw"><div class="card"><h2>原始 JSON</h2>
 <button onclick="dl('ticket.json')">ticket.json</button>
 <button onclick="dl('pressure_component.json')">pressure_component.json</button>
@@ -89,15 +97,19 @@ function renderPhotos(){
   $('#eGrid').innerHTML=EXTRA.map(p=>'<figure data-src="'+esc(p)+'"><img src="'+esc(p)+'" loading="lazy"><figcaption>'+esc(p.split('/').pop())+'</figcaption></figure>').join('');
   document.querySelectorAll('figure').forEach(f=>f.onclick=()=>lightbox(f.dataset.src,f.querySelector('figcaption').textContent));
 }
+function bindPanoList(){
+  $('#panoList').onclick=e=>{const b=e.target.closest('button');if(b)showPano(+b.dataset.i)};
+  $('#panoList').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.i===curPano));
+}
 function buildPanoList(){
   const a=DATA.album.webAlbumInfo;
   PANOS=a.webAlbumPictureInfoList.map(p=>({title:p.sortIndex+'. '+p.picTitle,xml:'xml/'+String(p.sortIndex).padStart(2,'0')+'.xml'}));
   $('#panoList').innerHTML=PANOS.map((p,i)=>'<button class="'+(i===0?'on':'')+'" data-i="'+i+'">'+esc(p.title)+'</button>').join('');
-  $('#panoList').querySelectorAll('button').forEach(b=>b.onclick=()=>{
-    $('#panoList').querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');showPano(+b.dataset.i)});
+  bindPanoList();
 }
 function showPano(i){
   curPano=i;
+  $('#panoList').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.i===i));
   if($('#pano').style.display==='none') return;
   const p=PANOS[i]; if(!p) return;
   const box=$('#krpanoBox');
@@ -109,6 +121,43 @@ function showPano(i){
 function dl(name){
   const d=name==='ticket.json'?DATA.ticket:name==='pressure_component.json'?DATA.comp:name==='album_info.json'?DATA.album:DATA.satis;
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'}));a.download=name;a.click();
+}
+function openUrl(u){try{window.open(u,'_blank')}catch(e){alert(u)}}
+function showAbout(){
+  const box=document.createElement('div');
+  box.className='modal';
+  box.innerHTML='<div class="dlg">'+
+    '<h2 style="margin:0 0 6px;font-size:18px;color:#0b6e77">服务报告本地查看器</h2>'+
+    '<div style="color:#6b7c8a;font-size:12px;margin-bottom:14px">v1.0 · 离线数据，不依赖小程序</div>'+
+    '<p>把本地已有的服务报告原始数据导入浏览器，离线查看工单信息、现场照片与 360° 全景。所有数据只在本机读取，不上传、不采集。</p>'+
+    '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:16px 0">'+
+    '<button id="btnUpd">检查更新</button>'+
+    '<button id="btnSrc">源码</button>'+
+    '<button id="btnMob">手机版 App</button>'+
+    '<button id="btnBlog">博客说明</button>'+
+    '<button id="btnMore">更多应用</button>'+
+    '</div>'+
+    '<div style="font-size:12px;color:#6b7c8a">源码：github.com/z7ui/report-viewer<br>手机版：github.com/z7ui/report-viewer-android</div>'+
+    '<div style="text-align:right;margin-top:16px"><button id="aboutClose">关闭</button></div>'+
+    '</div>';
+  box.onclick=e=>{if(e.target===box)box.remove()};
+  document.body.appendChild(box);
+  box.querySelector('#aboutClose').onclick=()=>box.remove();
+  box.querySelector('#btnUpd').onclick=checkUpdate;
+  box.querySelector('#btnSrc').onclick=()=>openUrl('https://github.com/z7ui/report-viewer');
+  box.querySelector('#btnMob').onclick=()=>openUrl('https://github.com/z7ui/report-viewer-android');
+  box.querySelector('#btnBlog').onclick=()=>openUrl('https://www.z7ui.cn/report-viewer/');
+  box.querySelector('#btnMore').onclick=()=>openUrl('https://www.z7ui.cn/apps/');
+}
+function checkUpdate(){
+  fetch('https://www.z7ui.cn/apps-archive/version.json').then(r=>r.json()).then(d=>{
+    const a=d.apps&&d.apps['reportviewer-desktop'];
+    if(!a){alert('检查更新失败');return}
+    if((a.versionCode||0)<=1){alert('已是最新');return}
+    if(confirm('有新版本 '+a.version+'：\n'+(a.notes||'')+'\n\n是否打开下载页？')){
+      openUrl('https://www.z7ui.cn/d/'+(a.apk||'').replace(/\.apk$/,''));
+    }
+  }).catch(()=>alert('检查更新失败'));
 }
 $('#importDir').onchange=async e=>{
   const files=[...e.target.files],by={}; files.forEach(f=>by[f.name]=f);
@@ -133,9 +182,7 @@ $('#importDir').onchange=async e=>{
     return {title:d,xml:URL.createObjectURL(new Blob([xml],{type:'text/xml'}))};
   });
   $('#panoList').innerHTML=PANOS.map((p,i)=>'<button class="'+(i===0?'on':'')+'" data-i="'+i+'">'+esc(p.title)+'</button>').join('');
-  $('#panoList').querySelectorAll('button').forEach(b=>b.onclick=()=>{
-    $('#panoList').querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');showPano(+b.dataset.i)});
-  renderInfo();renderPhotos();curPano=0;
+  renderInfo();renderPhotos();curPano=0;bindPanoList();
   if($('#pano').style.display!=='none')showPano(0);
   alert('导入完成：'+PANOS.length+' 个全景断点，'+PHOTOS.length+' 张现场照');
 };
