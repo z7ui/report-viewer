@@ -128,7 +128,7 @@ function showAbout(){
   box.className='modal';
   box.innerHTML='<div class="dlg">'+
     '<h2 style="margin:0 0 6px;font-size:18px;color:#0b6e77">服务报告本地查看器</h2>'+
-    '<div style="color:#6b7c8a;font-size:12px;margin-bottom:14px">v1.5 · 离线数据，不依赖小程序</div>'+
+    '<div style="color:#6b7c8a;font-size:12px;margin-bottom:14px">v1.6 · 离线数据，不依赖小程序</div>'+
     '<p>把本地已有的服务报告原始数据导入浏览器，离线查看工单信息、现场照片与 360° 全景。所有数据只在本机读取，不上传、不采集。</p>'+
     '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:16px 0">'+
     '<button id="btnUpd">检查更新</button>'+
@@ -158,7 +158,7 @@ function checkUpdate(){
   fetch('https://www.z7ui.cn/apps-archive/version.json').then(r=>r.json()).then(d=>{
     const a=d.apps&&d.apps['reportviewer-desktop'];
     if(!a){alert('检查更新失败');return}
-    if((a.versionCode||0)<=5){alert('已是最新');return}
+    if((a.versionCode||0)<=6){alert('已是最新');return}
     if(confirm('有新版本 '+a.version+'：\n'+(a.notes||'')+'\n\n是否打开下载页？')){
       openUrl(a.apk ? 'https://www.z7ui.cn/d/'+a.apk.replace(/\.apk$/,'') : 'https://github.com/z7ui/report-viewer/releases');
     }
@@ -260,15 +260,20 @@ function applyImported(entries,notify,skipShow){
   })();
 }
 $('#importDir').onchange=async e=>{
-  const entries=new Map();
+  const entries=new Map(),rels=[];
   for(const f of e.target.files){
     const parts=(f.webkitRelativePath||f.name).split('/');
     if(parts.length<2) continue;
-    const rel=parts.slice(1).join('/');
-    entries.set(rel,{blob:f,type:f.type,name:f.name});
+    rels.push([f,parts.slice(1).join('/')]);
+  }
+  // 兼容选「含 report/ 的父目录」与直接选「report/ 目录」两种层级
+  const hasReportPrefix=rels.some(([,r])=>r.startsWith('report/'));
+  for(const [f,r] of rels){
+    const key=hasReportPrefix?r:'report/'+r;
+    entries.set(key,{blob:f,type:f.type,name:f.name});
   }
   const ok=await applyImported(entries,false,true);
-  if(!ok){alert('未找到 report/ticket.json 或 report/album_info.json');return}
+  if(!ok){alert('未找到 report/ticket.json 或 report/album_info.json\n已读取：'+[...entries.keys()].slice(0,8).join('、'));return}
   const sw=await pushSW([...entries]);
   await saveDB(entries);
   if(!sw) alert('提示：当前环境不支持本地缓存，全景可能无法加载');
