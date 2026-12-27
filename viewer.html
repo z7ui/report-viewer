@@ -128,8 +128,11 @@ function showAbout(){
   box.className='modal';
   box.innerHTML='<div class="dlg">'+
     '<h2 style="margin:0 0 6px;font-size:18px;color:#0b6e77">服务报告本地查看器</h2>'+
-    '<div style="color:#6b7c8a;font-size:12px;margin-bottom:14px">v1.7 · 离线数据，不依赖小程序</div>'+
+    '<div style="color:#6b7c8a;font-size:12px;margin-bottom:14px">v1.8 · 离线数据，不依赖小程序</div>'+
     '<p>把本地已有的服务报告原始数据导入浏览器，离线查看工单信息、现场照片与 360° 全景。所有数据只在本机读取，不上传、不采集。</p>'+
+    '<div style="background:#f4f7fa;border-radius:8px;padding:10px 12px;margin:12px 0;font-size:13px;line-height:1.6">'+
+    '<b>用法</b>：把 <code>report/</code>（含 ticket.json、album_info.json、photos/、panorama/）与 viewer.html、sw.js、krpano/、start_viewer.bat 放同一目录，双击 bat 自动读取；数据不在同目录时点右上角「导入原始数据文件夹」直接选 <code>report/</code>，刷新后仍保留。<br>'+
+    '<b>GitHub / 获取数据的完整步骤</b>：<a href="https://github.com/z7ui/report-viewer" target="_blank" style="color:#0b6e77">github.com/z7ui/report-viewer</a>（README 含 AI 专用数据获取提示词）</div>'+
     '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:16px 0">'+
     '<button id="btnUpd">检查更新</button>'+
     '<button id="btnSrc">源码</button>'+
@@ -158,7 +161,7 @@ function checkUpdate(){
   fetch('https://www.z7ui.cn/apps-archive/version.json').then(r=>r.json()).then(d=>{
     const a=d.apps&&d.apps['reportviewer-desktop'];
     if(!a){alert('检查更新失败');return}
-    if((a.versionCode||0)<=7){alert('已是最新');return}
+    if((a.versionCode||0)<=8){alert('已是最新');return}
     if(confirm('有新版本 '+a.version+'：\n'+(a.notes||'')+'\n\n是否打开下载页？')){
       openUrl(a.apk ? 'https://www.z7ui.cn/d/'+a.apk.replace(/\.apk$/,'') : 'https://github.com/z7ui/report-viewer/releases');
     }
