@@ -128,7 +128,7 @@ function showAbout(){
   box.className='modal';
   box.innerHTML='<div class="dlg">'+
     '<h2 style="margin:0 0 6px;font-size:18px;color:#0b6e77">服务报告本地查看器</h2>'+
-    '<div style="color:#6b7c8a;font-size:12px;margin-bottom:14px">v1.6 · 离线数据，不依赖小程序</div>'+
+    '<div style="color:#6b7c8a;font-size:12px;margin-bottom:14px">v1.7 · 离线数据，不依赖小程序</div>'+
     '<p>把本地已有的服务报告原始数据导入浏览器，离线查看工单信息、现场照片与 360° 全景。所有数据只在本机读取，不上传、不采集。</p>'+
     '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:16px 0">'+
     '<button id="btnUpd">检查更新</button>'+
@@ -158,7 +158,7 @@ function checkUpdate(){
   fetch('https://www.z7ui.cn/apps-archive/version.json').then(r=>r.json()).then(d=>{
     const a=d.apps&&d.apps['reportviewer-desktop'];
     if(!a){alert('检查更新失败');return}
-    if((a.versionCode||0)<=6){alert('已是最新');return}
+    if((a.versionCode||0)<=7){alert('已是最新');return}
     if(confirm('有新版本 '+a.version+'：\n'+(a.notes||'')+'\n\n是否打开下载页？')){
       openUrl(a.apk ? 'https://www.z7ui.cn/d/'+a.apk.replace(/\.apk$/,'') : 'https://github.com/z7ui/report-viewer/releases');
     }
@@ -305,6 +305,32 @@ async function dirList(path){
       .map(n=>path+n);
   }catch(e){return []}
 }
+async function dirListDirs(path){
+  try{
+    const r=await fetch(path);
+    if(!r.ok) return [];
+    return [...(await r.text()).matchAll(/<a href="([^"]+\/)"/g)]
+      .map(m=>decodeURIComponent(m[1]).replace(/^\.\.\//,'').replace(/\/$/,''))
+      .filter(n=>n&&n!=='..');
+  }catch(e){return []}
+}
+async function ensureLocalXml(){
+  const list=(DATA.album.webAlbumInfo&&DATA.album.webAlbumInfo.webAlbumPictureInfoList)||[];
+  if(!list.length) return;
+  const dirs=await dirListDirs('report/panorama/');
+  if(!dirs.length) return;
+  const entries=[];
+  for(const p of list){
+    const num=String(p.sortIndex).padStart(2,'0');
+    const dir=dirs.find(d=>d.startsWith(num+'_'))||dirs[Number(num)-1];
+    if(!dir) continue;
+    const xml='<krpano><view hlookat="0" vlookat="0" fov="90" fovmin="40" fovmax="110"/><image>'+
+      '<cube url="../report/panorama/'+encodeURIComponent(dir)+'/pano_%s.jpg"/>'+
+      '</image></krpano>';
+    entries.push(['xml/'+num+'.xml',{blob:new Blob([xml],{type:'text/xml'}),type:'text/xml'}]);
+  }
+  if(entries.length) await pushSW(entries);
+}
 async function boot(){
   await initSW();
   const cached=await loadDB();
@@ -321,6 +347,7 @@ async function boot(){
     DATA={ticket:t,comp:c||DATA.comp,album:a,satis:s||DATA.satis};
     const [p,e]=await Promise.all([dirList('report/photos/'),dirList('report/extra/')]);
     PHOTOS=p;EXTRA=e;
+    await ensureLocalXml();
     buildPanoList();renderInfo();renderPhotos();
     return;
   }
